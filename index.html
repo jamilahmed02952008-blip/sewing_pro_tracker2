@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>সেলাই প্রো ট্র্যাকার</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --green:#27500A;--green-light:#EAF3DE;--green-mid:#3B6D11;--green-dark:#173404;
+  --amber:#BA7517;--amber-light:#FAEEDA;
+  --red:#A32D2D;--red-light:#FCEBEB;
+  --blue:#185FA5;--blue-light:#E6F1FB;
+  --teal:#0F6E56;--teal-light:#E1F5EE;
+  --gray:#5F5E5A;--gray-light:#F1EFE8;
+  --border:#e0e8da;--bg:#f4f7f2;--white:#fff;
+  --text:#1a1a1a;--text-muted:#666;--text-hint:#999;
+  --radius:10px;--radius-lg:14px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);min-height:100vh;color:var(--text);font-size:14px;}
+.app{max-width:430px;margin:0 auto;background:var(--white);min-height:100vh;display:flex;flex-direction:column;}
+
+/* HEADER */
+.header{background:var(--green);color:var(--green-light);padding:14px 16px 12px;flex-shrink:0;}
+.header-top{display:flex;align-items:center;justify-content:space-between;}
+.header h1{font-size:17px;font-weight:600;}
+.header p{font-size:11px;opacity:0.7;margin-top:2px;}
+.settings-btn{background:rgba(255,255,255,0.15);border:none;color:var(--green-light);width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;}
+
+/* TABS */
+.tabs{display:flex;background:var(--white);border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{flex:1;min-width:60px;padding:10px 4px;font-size:11px;font-weight:500;text-align:center;cursor:pointer;border:none;background:none;color:var(--text-muted);border-bottom:2px solid transparent;white-space:nowrap;}
+.tab.active{color:var(--green);border-bottom-color:var(--green);}
+.tab-icon{font-size:15px;display:block;margin-bottom:2px;}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:14px;}
+.section{display:none;}
+.section.active{display:block;}
+
+/* CARDS */
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:12px;}
+.card-title{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text);display:flex;align-items:center;gap:6px;}
+
+/* STAT GRID */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.stat{background:var(--green-light);border-radius:var(--radius);padding:12px;}
+.stat.red{background:var(--red-light);}
+.stat.amber{background:var(--amber-light);}
+.stat.blue{background:var(--blue-light);}
+.stat-label{font-size:11px;color:var(--green-mid);margin-bottom:3px;}
+.stat.red .stat-label{color:var(--red);}
+.stat.amber .stat-label{color:var(--amber);}
+.stat.blue .stat-label{color:var(--blue);}
+.stat-val{font-size:19px;font-weight:700;color:var(--green);}
+.stat.red .stat-val{color:var(--red);}
+.stat.amber .stat-val{color:var(--amber);}
+.stat.blue .stat-val{color:var(--blue);}
+.stat-sub{font-size:11px;color:var(--green-mid);margin-top:2px;}
+
+/* FORMS */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.form-group{margin-bottom:12px;}
+.form-group label{display:block;font-size:11px;color:var(--text-muted);margin-bottom:4px;font-weight:500;}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;background:var(--white);color:var(--text);}
+.form-group textarea{height:58px;resize:none;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--green-mid);box-shadow:0 0 0 2px var(--green-light);}
+
+/* BUTTONS */
+.btn{padding:10px 16px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .15s;}
+.btn:active{opacity:0.8;}
+.btn-primary{background:var(--green);color:var(--green-light);width:100%;}
+.btn-danger{background:var(--red-light);color:var(--red);border:1px solid #f7c1c1;}
+.btn-sm{padding:5px 10px;font-size:11px;border-radius:6px;}
+.btn-ghost{background:none;border:1px solid var(--border);color:var(--text-muted);}
+
+/* ENTRIES */
+.entry-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bg);}
+.entry-item:last-child{border-bottom:none;}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.ei{flex:1;min-width:0;}
+.en{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.em{font-size:11px;color:var(--text-hint);margin-top:1px;}
+.ea{font-size:13px;font-weight:600;flex-shrink:0;}
+.ea.income{color:var(--green-mid);}
+.ea.expense{color:var(--red);}
+.del-btn{background:none;border:none;color:var(--text-hint);cursor:pointer;padding:3px 5px;border-radius:5px;font-size:13px;}
+.del-btn:hover{color:var(--red);background:var(--red-light);}
+
+/* BAR CHART */
+.bar-wrap{margin-bottom:10px;}
+.bar-label-row{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;color:var(--text-muted);}
+.bar-track{background:var(--bg);border-radius:100px;height:10px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:100px;}
+
+/* BADGES */
+.badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:100px;font-weight:600;}
+.badge-green{background:var(--green-light);color:var(--green);}
+.badge-red{background:var(--red-light);color:var(--red);}
+.badge-amber{background:var(--amber-light);color:var(--amber);}
+.badge-blue{background:var(--blue-light);color:var(--blue);}
+
+/* FILTER ROW */
+.filter-row{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.flt{font-size:11px;padding:5px 12px;border-radius:100px;border:1px solid var(--border);background:var(--white);color:var(--text-muted);cursor:pointer;}
+.flt.active{background:var(--green);color:var(--green-light);border-color:var(--green);}
+
+/* ORDER STATUS */
+.status-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.status-btn{font-size:11px;padding:4px 10px;border-radius:100px;border:1px solid var(--border);background:var(--white);color:var(--text-muted);cursor:pointer;}
+.status-btn.active{background:var(--green);color:#fff;border-color:var(--green);}
+
+/* CUSTOMER CARD */
+.cust-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;cursor:pointer;}
+.cust-card:hover{border-color:var(--green-mid);background:var(--green-light);}
+.cust-name{font-size:13px;font-weight:600;}
+.cust-meta{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.cust-stats{display:flex;gap:10px;margin-top:6px;}
+.cust-stat{font-size:11px;color:var(--text-muted);}
+.cust-stat span{font-weight:600;color:var(--green-mid);}
+
+/* ORDER CARD */
+.order-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;}
+.order-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.order-name{font-size:13px;font-weight:600;}
+.order-meta{font-size:11px;color:var(--text-muted);}
+.overdue{border-color:#f09595 !important;background:var(--red-light);}
+
+/* PROFIT CARD */
+.profit-card{background:var(--green);color:var(--green-light);border-radius:var(--radius-lg);padding:14px;margin-bottom:12px;display:flex;align-items:center;gap:12px;}
+.profit-icon{font-size:28px;}
+.profit-label{font-size:11px;opacity:0.8;}
+.profit-val{font-size:22px;font-weight:700;}
+.profit-sub{font-size:11px;opacity:0.7;margin-top:2px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:var(--green-light);padding:8px 20px;border-radius:100px;font-size:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9999;white-space:nowrap;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;display:none;align-items:flex-end;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--white);width:100%;max-width:430px;margin:0 auto;border-radius:20px 20px 0 0;padding:20px 16px 30px;max-height:85vh;overflow-y:auto;}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted);padding:2px 6px;}
+
+/* SEGMENT */
+.seg{display:flex;background:var(--bg);border-radius:8px;padding:3px;margin-bottom:14px;}
+.seg-btn{flex:1;padding:6px 4px;font-size:12px;font-weight:500;border:none;background:none;border-radius:6px;cursor:pointer;color:var(--text-muted);}
+.seg-btn.active{background:var(--white);color:var(--green);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1);}
+
+/* EMPTY */
+.empty{text-align:center;padding:2.5rem 0;color:var(--text-hint);font-size:13px;}
+.empty-icon{font-size:32px;margin-bottom:8px;}
+
+/* CHART */
+.chart-wrap{position:relative;height:200px;margin-top:10px;}
+
+/* SETTINGS */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bg);}
+.setting-row:last-child{border-bottom:none;}
+.setting-label{font-size:13px;font-weight:500;}
+.setting-sub{font-size:11px;color:var(--text-muted);margin-top:1px;}
+
+/* SUMMARY ROW */
+.sum-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--bg);font-size:13px;}
+.sum-row:last-child{border-bottom:none;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <h1>✂️ সেলাই প্রো ট্র্যাকার</h1>
+        <p id="shop-name-display">আপনার দোকানের হিসাব</p>
+      </div>
+      <button class="settings-btn" onclick="openModal('modal-settings')" title="সেটিংস">⚙️</button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('dashboard',this)"><span class="tab-icon">📊</span>ড্যাশবোর্ড</button>
+    <button class="tab" onclick="switchTab('entry',this)"><span class="tab-icon">➕</span>এন্ট্রি</button>
+    <button class="tab" onclick="switchTab('orders',this)"><span class="tab-icon">📦</span>অর্ডার</button>
+    <button class="tab" onclick="switchTab('customers',this)"><span class="tab-icon">👥</span>গ্রাহক</button>
+    <button class="tab" onclick="switchTab('reports',this)"><span class="tab-icon">📈</span>রিপোর্ট</button>
+  </div>
+
+  <!-- ============ DASHBOARD ============ -->
+  <div id="sec-dashboard" class="content section active">
+    <div id="profit-banner"></div>
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-label">আজকের আয়</div><div class="stat-val" id="s-today">৳০</div><div class="stat-sub" id="c-today">০টি কাজ</div></div>
+      <div class="stat red"><div class="stat-label">আজকের খরচ</div><div class="stat-val" id="s-today-exp">৳০</div><div class="stat-sub" id="c-today-exp">০টি এন্ট্রি</div></div>
+      <div class="stat"><div class="stat-label">এই মাসের আয়</div><div class="stat-val" id="s-month">৳০</div><div class="stat-sub" id="c-month">০টি কাজ</div></div>
+      <div class="stat amber"><div class="stat-label">বকেয়া পেমেন্ট</div><div class="stat-val" id="s-due">৳০</div><div class="stat-sub" id="c-due">০ জন</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 কাজের ধরন অনুযায়ী (এই মাস)</div>
+      <div id="type-chart-dash"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⏰ আজকের কাজ ও বকেয়া</div>
+      <div id="due-list-dash"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🕐 সর্বশেষ ৫টি লেনদেন</div>
+      <div id="recent-list-dash"></div>
+    </div>
+  </div>
+
+  <!-- ============ ENTRY ============ -->
+  <div id="sec-entry" class="content section">
+    <div class="seg">
+      <button class="seg-btn active" id="seg-income" onclick="switchSeg('income')">💰 আয় এন্ট্রি</button>
+      <button class="seg-btn" id="seg-expense" onclick="switchSeg('expense')">💸 খরচ এন্ট্রি</button>
+    </div>
+
+    <!-- INCOME FORM -->
+    <div id="income-form" class="card">
+      <div class="form-row">
+        <div class="form-group"><label>তারিখ</label><input type="date" id="i-date"/></div>
+        <div class="form-group"><label>পরিমাণ (৳)</label><input type="number" id="i-amount" placeholder="০" min="0"/></div>
+      </div>
+      <div class="form-group"><label>কাজের ধরন</label>
+        <select id="i-type">
+          <option value="blouse">ব্লাউজ</option>
+          <option value="salwar">সালোয়ার / কামিজ</option>
+          <option value="panjabi">পাঞ্জাবি</option>
+          <option value="pant">প্যান্ট / শার্ট</option>
+          <option value="saree-fall">শাড়ি ফল / পাড়</option>
+          <option value="embroidery">এমব্রয়ডারি</option>
+          <option value="alteration">পরিবর্তন (Alteration)</option>
+          <option value="other">অন্যান্য</option>
+        </select>
+      </div>
+      <div class="form-group"><label>গ্রাহকের নাম (ঐচ্ছিক)</label><input type="text" id="i-customer" placeholder="গ্রাহকের নাম" list="customer-list-datalist"/></div>
+      <datalist id="customer-list-datalist"></datalist>
+      <div class="form-group"><label>বিবরণ</label><input type="text" id="i-desc" placeholder="যেমন: লাল জর্জেট ব্লাউজ"/></div>
+      <div class="form-row">
+        <div class="form-group"><label>পেমেন্ট</label>
+          <select id="i-payment">
+            <option value="paid">পরিশোধিত ✓</option>
+            <option value="due">বকেয়া ⏳</option>
+            <option value="partial">আংশিক</option>
+          </select>
+        </div>
+        <div class="form-group"><label>অগ্রিম (৳)</label><input type="number" id="i-advance" placeholder="০" min="0"/></div>
+      </div>
+      <button class="btn btn-primary" onclick="addIncome()">💾 আয় সেভ করুন</button>
+    </div>
+
+    <!-- EXPENSE FORM -->
+    <div id="expense-form" class="card" style="display:none;">
+      <div class="form-row">
+        <div class="form-group"><label>তারিখ</label><input type="date" id="e-date"/></div>
+        <div class="form-group"><label>পরিমাণ (৳)</label><input type="number" id="e-amount" placeholder="০" min="0"/></div>
+      </div>
+      <div class="form-group"><label>খরচের ধরন</label>
+        <select id="e-type">
+          <option value="thread">সুতা / জরি</option>
+          <option value="cloth">কাপড় / কাঁচামাল</option>
+          <option value="button">বোতাম / হুক / জিপার</option>
+          <option value="electricity">বিদ্যুৎ বিল</option>
+          <option value="machine">মেশিন সার্ভিসিং</option>
+          <option value="rent">দোকান ভাড়া</option>
+          <option value="transport">যাতায়াত খরচ</option>
+          <option value="other">অন্যান্য খরচ</option>
+        </select>
+      </div>
+      <div class="form-group"><label>বিবরণ</label><textarea id="e-desc" placeholder="খরচের বিবরণ লিখুন..."></textarea></div>
+      <button class="btn btn-primary" style="background:var(--red);color:#fff;" onclick="addExpense()">💸 খরচ সেভ করুন</button>
+    </div>
+  </div>
+
+  <!-- ============ ORDERS ============ -->
+  <div id="sec-orders" class="content section">
+    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap;">
+      <button class="flt active" onclick="setOrderFilter('all',this)">সব</button>
+      <button class="flt" onclick="setOrderFilter('running',this)">চলছে 🔵</button>
+      <button class="flt" onclick="setOrderFilter('ready',this)">রেডি 🟡</button>
+      <button class="flt" onclick="setOrderFilter('delivered',this)">ডেলিভারি ✅</button>
+      <button class="flt" onclick="setOrderFilter('overdue',this)">মেয়াদ শেষ ⚠️</button>
+      <button class="btn btn-sm btn-ghost" style="margin-left:auto;" onclick="openModal('modal-add-order')">+ নতুন অর্ডার</button>
+    </div>
+    <div id="order-list"></div>
+  </div>
+
+  <!-- ============ CUSTOMERS ============ -->
+  <div id="sec-customers" class="content section">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <input type="text" placeholder="🔍 গ্রাহক খুঁজুন..." id="customer-search" style="flex:1;margin-right:8px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;font-size:13px;" oninput="renderCustomers()"/>
+      <button class="btn btn-sm btn-ghost" onclick="openModal('modal-add-customer')">+ গ্রাহক</button>
+    </div>
+    <div id="customer-list"></div>
+  </div>
+
+  <!-- ============ REPORTS ============ -->
+  <div id="sec-reports" class="content section">
+    <div class="seg">
+      <button class="seg-btn active" id="rep-seg-monthly" onclick="switchRepSeg('monthly')">মাসিক</button>
+      <button class="seg-btn" id="rep-seg-summary" onclick="switchRepSeg('summary')">সারাংশ</button>
+      <button class="seg-btn" id="rep-seg-backup" onclick="switchRepSeg('backup')">ব্যাকআপ</button>
+    </div>
+    <div id="rep-monthly">
+      <div class="card">
+        <div class="card-title">📅 মাস বেছে নিন</div>
+        <input type="month" id="rep-month-picker" style="width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:13px;" onchange="renderMonthlyReport()"/>
+      </div>
+      <div id="monthly-report-content"></div>
+    </div>
+    <div id="rep-summary" style="display:none;">
+      <div class="card">
+        <div class="card-title">📊 সামগ্রিক চার্ট (শেষ ৬ মাস)</div>
+        <div class="chart-wrap"><canvas id="monthly-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🏆 কাজের ধরন র‍্যাংকিং</div>
+        <div id="type-ranking"></div>
+      </div>
+    </div>
+    <div id="rep-backup" style="display:none;">
+      <div class="card">
+        <div class="card-title">💾 ডেটা ব্যাকআপ</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">আপনার সব ডেটা JSON ফাইলে ডাউনলোড করুন। হারিয়ে গেলে আবার ইমপোর্ট করতে পারবেন।</p>
+        <button class="btn btn-primary" onclick="exportData()" style="margin-bottom:10px;">📤 ডেটা ডাউনলোড করুন</button>
+        <div class="form-group" style="margin-top:10px;margin-bottom:0;">
+          <label>ব্যাকআপ ফাইল ইমপোর্ট করুন</label>
+          <input type="file" id="import-file" accept=".json" onchange="importData(event)" style="font-size:12px;"/>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="color:var(--red);">⚠️ বিপজ্জনক জোন</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">সব ডেটা মুছে ফেলা হবে। এই কাজ ফেরানো যাবে না।</p>
+        <button class="btn btn-danger btn-sm" onclick="clearAllData()">🗑️ সব ডেটা মুছুন</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- app end -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ====== MODALS ====== -->
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal">
+    <div class="modal-title">⚙️ সেটিংস <button class="modal-close" onclick="closeModal('modal-settings')">✕</button></div>
+    <div class="form-group"><label>দোকানের নাম</label><input type="text" id="set-shop-name" placeholder="আপনার দোকানের নাম"/></div>
+    <div class="form-group"><label>মালিকের নাম</label><input type="text" id="set-owner-name" placeholder="আপনার নাম"/></div>
+    <div class="form-group"><label>ফোন নম্বর</label><input type="text" id="set-phone" placeholder="০১XXXXXXXXX"/></div>
+    <button class="btn btn-primary" onclick="saveSettings()">✅ সেটিংস সেভ করুন</button>
+  </div>
+</div>
+
+<!-- Add Order Modal -->
+<div class="modal-overlay" id="modal-add-order">
+  <div class="modal">
+    <div class="modal-title">📦 নতুন অর্ডার <button class="modal-close" onclick="closeModal('modal-add-order')">✕</button></div>
+    <div class="form-group"><label>গ্রাহকের নাম</label><input type="text" id="o-customer" placeholder="গ্রাহকের নাম" list="customer-list-datalist"/></div>
+    <div class="form-group"><label>কাজের বিবরণ</label><input type="text" id="o-desc" placeholder="যেমন: ৩টি ব্লাউজ + ১টি সালোয়ার"/></div>
+    <div class="form-row">
+      <div class="form-group"><label>মোট পরিমাণ (৳)</label><input type="number" id="o-total" placeholder="০" min="0"/></div>
+      <div class="form-group"><label>অগ্রিম (৳)</label><input type="number" id="o-advance" placeholder="০" min="0"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>শুরুর তারিখ</label><input type="date" id="o-start"/></div>
+      <div class="form-group"><label>ডেলিভারি তারিখ</label><input type="date" id="o-delivery"/></div>
+    </div>
+    <div class="form-group"><label>স্ট্যাটাস</label>
+      <select id="o-status">
+        <option value="running">চলছে 🔵</option>
+        <option value="ready">রেডি 🟡</option>
+        <option value="delivered">ডেলিভারি হয়েছে ✅</option>
+      </select>
+    </div>
+    <div class="form-group"><label>নোট</label><textarea id="o-note" placeholder="মাপ বা অন্য তথ্য..."></textarea></div>
+    <button class="btn btn-primary" onclick="addOrder()">📦 অর্ডার সেভ করুন</button>
+  </div>
+</div>
+
+<!-- Add Customer Modal -->
+<div class="modal-overlay" id="modal-add-customer">
+  <div class="modal">
+    <div class="modal-title">👤 নতুন গ্রাহক <button class="modal-close" onclick="closeModal('modal-add-customer')">✕</button></div>
+    <div class="form-group"><label>নাম</label><input type="text" id="c-name" placeholder="গ্রাহকের নাম"/></div>
+    <div class="form-group"><label>ফোন নম্বর</label><input type="text" id="c-phone" placeholder="০১XXXXXXXXX"/></div>
+    <div class="form-group"><label>ঠিকানা</label><input type="text" id="c-address" placeholder="গ্রাম / এলাকা"/></div>
+    <div class="card-title" style="margin-bottom:10px;font-size:12px;">📏 মাপ (ঐচ্ছিক)</div>
+    <div class="form-row">
+      <div class="form-group"><label>বুক (ইঞ্চি)</label><input type="number" id="c-bust" placeholder="৩৬"/></div>
+      <div class="form-group"><label>কোমর (ইঞ্চি)</label><input type="number" id="c-waist" placeholder="৩২"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>হিপ (ইঞ্চি)</label><input type="number" id="c-hip" placeholder="৩৮"/></div>
+      <div class="form-group"><label>উচ্চতা (ইঞ্চি)</label><input type="number" id="c-height" placeholder="৬০"/></div>
+    </div>
+    <div class="form-group"><label>নোট</label><textarea id="c-note" placeholder="বিশেষ পছন্দ বা অন্য তথ্য..."></textarea></div>
+    <button class="btn btn-primary" onclick="addCustomer()">✅ গ্রাহক সেভ করুন</button>
+  </div>
+</div>
+
+<!-- Customer Detail Modal -->
+<div class="modal-overlay" id="modal-customer-detail">
+  <div class="modal" id="customer-detail-content"></div>
+</div>
+
+<script>
+const TYPE_LABELS={blouse:'ব্লাউজ',salwar:'সালোয়ার/কামিজ',panjabi:'পাঞ্জাবি',pant:'প্যান্ট/শার্ট','saree-fall':'শাড়ি ফল',embroidery:'এমব্রয়ডারি',alteration:'পরিবর্তন',other:'অন্যান্য'};
+const TYPE_COLORS={blouse:'#3B6D11',salwar:'#0F6E56',panjabi:'#BA7517',pant:'#185FA5','saree-fall':'#993C1D',embroidery:'#993356',alteration:'#5F5E5A',other:'#888780'};
+const EXP_LABELS={thread:'সুতা/জরি',cloth:'কাপড়/কাঁচামাল',button:'বোতাম/হুক',electricity:'বিদ্যুৎ',machine:'মেশিন সার্ভিস',rent:'ভাড়া',transport:'যাতায়াত',other:'অন্যান্য'};
+const STATUS_LABEL={running:'চলছে 🔵',ready:'রেডি 🟡',delivered:'ডেলিভারি ✅'};
+
+let incomes=JSON.parse(localStorage.getItem('sp_incomes')||'[]');
+let expenses=JSON.parse(localStorage.getItem('sp_expenses')||'[]');
+let orders=JSON.parse(localStorage.getItem('sp_orders')||'[]');
+let customers=JSON.parse(localStorage.getItem('sp_customers')||'[]');
+let settings=JSON.parse(localStorage.getItem('sp_settings')||'{"shopName":"","ownerName":"","phone":""}');
+let orderFilter='all';
+let currentSeg='income';
+let monthlyChartInstance=null;
+
+function save(){
+  localStorage.setItem('sp_incomes',JSON.stringify(incomes));
+  localStorage.setItem('sp_expenses',JSON.stringify(expenses));
+  localStorage.setItem('sp_orders',JSON.stringify(orders));
+  localStorage.setItem('sp_customers',JSON.stringify(customers));
+  localStorage.setItem('sp_settings',JSON.stringify(settings));
+}
+
+function todayStr(){return new Date().toISOString().slice(0,10);}
+function monthStartStr(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';}
+function currentMonth(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function fmtAmt(n){return '৳'+Math.round(n).toLocaleString();}
+function fmtDate(s){if(!s)return'';let d=new Date(s);return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();}
+
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=type==='error'?'var(--red)':'var(--green)';
+  t.style.opacity='1';
+  setTimeout(()=>t.style.opacity='0',2200);
+}
+
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(el=>el.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');}));
+
+function switchTab(tab,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sec-'+tab).classList.add('active');
+  if(tab==='dashboard')renderDashboard();
+  if(tab==='orders')renderOrders();
+  if(tab==='customers')renderCustomers();
+  if(tab==='reports')renderReports();
+}
+
+function switchSeg(seg){
+  currentSeg=seg;
+  document.getElementById('seg-income').classList.toggle('active',seg==='income');
+  document.getElementById('seg-expense').classList.toggle('active',seg==='expense');
+  document.getElementById('income-form').style.display=seg==='income'?'block':'none';
+  document.getElementById('expense-form').style.display=seg==='expense'?'block':'none';
+}
+
+function switchRepSeg(seg){
+  ['monthly','summary','backup'].forEach(s=>{
+    document.getElementById('rep-seg-'+s).classList.toggle('active',s===seg);
+    document.getElementById('rep-'+s).style.display=s===seg?'block':'none';
+  });
+  if(seg==='summary')renderSummaryReport();
+}
+
+/* ===== ADD INCOME ===== */
+function addIncome(){
+  const date=document.getElementById('i-date').value;
+  const amount=parseFloat(document.getElementById('i-amount').value);
+  const type=document.getElementById('i-type').value;
+  const customer=document.getElementById('i-customer').value.trim();
+  const desc=document.getElementById('i-desc').value.trim();
+  const payment=document.getElementById('i-payment').value;
+  const advance=parseFloat(document.getElementById('i-advance').value)||0;
+  if(!date||!amount||amount<=0){showToast('তারিখ ও পরিমাণ দিন!','error');return;}
+  const due=payment==='due'?amount:payment==='partial'?amount-advance:0;
+  incomes.unshift({id:Date.now(),date,amount,type,customer,desc,payment,advance,due});
+  if(customer&&!customers.find(c=>c.name.toLowerCase()===customer.toLowerCase())){
+    customers.push({id:Date.now()+1,name:customer,phone:'',address:'',note:'',bust:'',waist:'',hip:'',height:''});
+  }
+  save();
+  document.getElementById('i-amount').value='';
+  document.getElementById('i-customer').value='';
+  document.getElementById('i-desc').value='';
+  document.getElementById('i-advance').value='';
+  showToast('✓ আয় সেভ হয়েছে!');
+  renderDashboard();
+  updateCustomerDatalist();
+}
+
+/* ===== ADD EXPENSE ===== */
+function addExpense(){
+  const date=document.getElementById('e-date').value;
+  const amount=parseFloat(document.getElementById('e-amount').value);
+  const type=document.getElementById('e-type').value;
+  const desc=document.getElementById('e-desc').value.trim();
+  if(!date||!amount||amount<=0){showToast('তারিখ ও পরিমাণ দিন!','error');return;}
+  expenses.unshift({id:Date.now(),date,amount,type,desc});
+  save();
+  document.getElementById('e-amount').value='';
+  document.getElementById('e-desc').value='';
+  showToast('✓ খরচ সেভ হয়েছে!');
+  renderDashboard();
+}
+
+/* ===== ADD ORDER ===== */
+function addOrder(){
+  const customer=document.getElementById('o-customer').value.trim();
+  const desc=document.getElementById('o-desc').value.trim();
+  const total=parseFloat(document.getElementById('o-total').value)||0;
+  const advance=parseFloat(document.getElementById('o-advance').value)||0;
+  const start=document.getElementById('o-start').value;
+  const delivery=document.getElementById('o-delivery').value;
+  const status=document.getElementById('o-status').value;
+  const note=document.getElementById('o-note').value.trim();
+  if(!customer||!desc){showToast('গ্রাহক ও বিবরণ দিন!','error');return;}
+  orders.unshift({id:Date.now(),customer,desc,total,advance,due:total-advance,start,delivery,status,note});
+  save();
+  ['o-customer','o-desc','o-total','o-advance','o-start','o-delivery','o-note'].forEach(id=>document.getElementById(id).value='');
+  closeModal('modal-add-order');
+  showToast('✓ অর্ডার সেভ হয়েছে!');
+  renderOrders();
+}
+
+/* ===== ADD CUSTOMER ===== */
+function addCustomer(){
+  const name=document.getElementById('c-name').value.trim();
+  if(!name){showToast('নাম দিন!','error');return;}
+  customers.push({id:Date.now(),name,phone:document.getElementById('c-phone').value.trim(),address:document.getElementById('c-address').value.trim(),bust:document.getElementById('c-bust').value,waist:document.getElementById('c-waist').value,hip:document.getElementById('c-hip').value,height:document.getElementById('c-height').value,note:document.getElementById('c-note').value.trim()});
+  save();
+  ['c-name','c-phone','c-address','c-bust','c-waist','c-hip','c-height','c-note'].forEach(id=>document.getElementById(id).value='');
+  closeModal('modal-add-customer');
+  showToast('✓ গ্রাহক যোগ হয়েছে!');
+  renderCustomers();
+  updateCustomerDatalist();
+}
+
+/* ===== SETTINGS ===== */
+function openSettingsModal(){
+  document.getElementById('set-shop-name').value=settings.shopName||'';
+  document.getElementById('set-owner-name').value=settings.ownerName||'';
+  document.getElementById('set-phone').value=settings.phone||'';
+  openModal('modal-settings');
+}
+function saveSettings(){
+  settings.shopName=document.getElementById('set-shop-name').value.trim();
+  settings.ownerName=document.getElementById('set-owner-name').value.trim();
+  settings.phone=document.getElementById('set-phone').value.trim();
+  save();
+  document.getElementById('shop-name-display').textContent=settings.shopName||'আপনার দোকানের হিসাব';
+  closeModal('modal-settings');
+  showToast('✓ সেটিংস সেভ হয়েছে!');
+}
+
+/* ===== RENDER DASHBOARD ===== */
+function renderDashboard(){
+  const today=todayStr();
+  const mStart=monthStartStr();
+  const todayInc=incomes.filter(i=>i.date===today);
+  const todayExp=expenses.filter(e=>e.date===today);
+  const monthInc=incomes.filter(i=>i.date>=mStart);
+  const dueInc=incomes.filter(i=>i.due>0);
+  const todayIncSum=todayInc.reduce((a,i)=>a+i.amount,0);
+  const todayExpSum=todayExp.reduce((a,e)=>a+e.amount,0);
+  const monthIncSum=monthInc.reduce((a,i)=>a+i.amount,0);
+  const monthExpSum=expenses.filter(e=>e.date>=mStart).reduce((a,e)=>a+e.amount,0);
+  const dueSum=dueInc.reduce((a,i)=>a+i.due,0);
+  const netProfit=monthIncSum-monthExpSum;
+
+  document.getElementById('s-today').textContent=fmtAmt(todayIncSum);
+  document.getElementById('c-today').textContent=todayInc.length+'টি কাজ';
+  document.getElementById('s-today-exp').textContent=fmtAmt(todayExpSum);
+  document.getElementById('c-today-exp').textContent=todayExp.length+'টি এন্ট্রি';
+  document.getElementById('s-month').textContent=fmtAmt(monthIncSum);
+  document.getElementById('c-month').textContent=monthInc.length+'টি কাজ';
+  document.getElementById('s-due').textContent=fmtAmt(dueSum);
+  document.getElementById('c-due').textContent=dueInc.length+' জন';
+
+  const pb=document.getElementById('profit-banner');
+  pb.innerHTML=`<div class="profit-card"><div class="profit-icon">${netProfit>=0?'📈':'📉'}</div><div><div class="profit-label">এই মাসের নিট লাভ</div><div class="profit-val">${fmtAmt(Math.abs(netProfit))}</div><div class="profit-sub">${netProfit>=0?'আয় বেশি 🎉':'খরচ বেশি ⚠️'} · আয় ${fmtAmt(monthIncSum)} · খরচ ${fmtAmt(monthExpSum)}</div></div></div>`;
+
+  // Type chart
+  const totals={};
+  monthInc.forEach(i=>totals[i.type]=(totals[i.type]||0)+i.amount);
+  const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+  const max=sorted[0]?sorted[0][1]:1;
+  const tc=document.getElementById('type-chart-dash');
+  tc.innerHTML=sorted.length?sorted.map(([t,v])=>`<div class="bar-wrap"><div class="bar-label-row"><span>${TYPE_LABELS[t]||t}</span><span>${fmtAmt(v)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/max*100)}%;background:${TYPE_COLORS[t]||'#3B6D11'}"></div></div></div>`).join(''):'<div class="empty"><div class="empty-icon">📊</div>এই মাসে কোনো আয় নেই</div>';
+
+  // Due/overdue list
+  const dl=document.getElementById('due-list-dash');
+  const overdueOrders=orders.filter(o=>o.status!=='delivered'&&o.delivery&&o.delivery<today);
+  const dueItems=[...overdueOrders.map(o=>`<div class="entry-item"><div class="dot" style="background:var(--red)"></div><div class="ei"><div class="en">📦 ${o.customer}: ${o.desc}</div><div class="em">ডেলিভারি ছিল ${fmtDate(o.delivery)} ⚠️</div></div></div>`),
+    ...dueInc.slice(0,3).map(i=>`<div class="entry-item"><div class="dot" style="background:var(--amber)"></div><div class="ei"><div class="en">💰 ${i.customer||'অজানা'}: ${TYPE_LABELS[i.type]||i.type}</div><div class="em">বকেয়া ${fmtAmt(i.due)} · ${fmtDate(i.date)}</div></div></div>`)];
+  dl.innerHTML=dueItems.length?dueItems.join(''):'<div class="empty"><div class="empty-icon">✅</div>কোনো বকেয়া নেই!</div>';
+
+  // Recent
+  const all=[...incomes.map(i=>({...i,kind:'income'})),...expenses.map(e=>({...e,kind:'expense'}))].sort((a,b)=>b.id-a.id).slice(0,5);
+  const rl=document.getElementById('recent-list-dash');
+  rl.innerHTML=all.length?all.map(e=>e.kind==='income'?
+    `<div class="entry-item"><div class="dot" style="background:${TYPE_COLORS[e.type]||'#3B6D11'}"></div><div class="ei"><div class="en">${TYPE_LABELS[e.type]||e.type}${e.customer?' · '+e.customer:''}</div><div class="em">${fmtDate(e.date)}${e.desc?' · '+e.desc:''}</div></div><div class="ea income">${fmtAmt(e.amount)}</div></div>`:
+    `<div class="entry-item"><div class="dot" style="background:var(--red)"></div><div class="ei"><div class="en">${EXP_LABELS[e.type]||e.type}${e.desc?' · '+e.desc:''}</div><div class="em">${fmtDate(e.date)}</div></div><div class="ea expense">-${fmtAmt(e.amount)}</div></div>`
+  ).join(''):'<div class="empty"><div class="empty-icon">📝</div>এখনো কোনো এন্ট্রি নেই</div>';
+}
+
+/* ===== RENDER ORDERS ===== */
+function renderOrders(){
+  const today=todayStr();
+  let filtered=orders;
+  if(orderFilter==='running') filtered=orders.filter(o=>o.status==='running');
+  else if(orderFilter==='ready') filtered=orders.filter(o=>o.status==='ready');
+  else if(orderFilter==='delivered') filtered=orders.filter(o=>o.status==='delivered');
+  else if(orderFilter==='overdue') filtered=orders.filter(o=>o.status!=='delivered'&&o.delivery&&o.delivery<today);
+  const el=document.getElementById('order-list');
+  if(!filtered.length){el.innerHTML='<div class="empty"><div class="empty-icon">📦</div>কোনো অর্ডার নেই</div>';return;}
+  el.innerHTML=filtered.map(o=>{
+    const isOverdue=o.status!=='delivered'&&o.delivery&&o.delivery<today;
+    return`<div class="order-card${isOverdue?' overdue':''}">
+      <div class="order-header">
+        <div><div class="order-name">👤 ${o.customer}</div><div class="order-meta">${o.desc}</div></div>
+        <span class="badge ${o.status==='delivered'?'badge-green':o.status==='ready'?'badge-amber':'badge-blue'}">${STATUS_LABEL[o.status]}</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        ${o.total?`<span style="font-size:11px;color:var(--text-muted)">মোট: <b>${fmtAmt(o.total)}</b></span>`:''}
+        ${o.due>0?`<span style="font-size:11px;color:var(--red)">বকেয়া: <b>${fmtAmt(o.due)}</b></span>`:''}
+        ${o.delivery?`<span style="font-size:11px;color:${isOverdue?'var(--red)':'var(--text-muted)'}">ডেলিভারি: <b>${fmtDate(o.delivery)}</b>${isOverdue?' ⚠️':''}</span>`:''}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${o.status!=='delivered'?`<button class="btn btn-sm btn-ghost" onclick="updateOrderStatus(${o.id},'${o.status==='running'?'ready':'delivered'}')">→ ${o.status==='running'?'রেডি করুন':'ডেলিভারি দিন'}</button>`:''}
+        ${o.due>0&&o.status==='delivered'?`<button class="btn btn-sm" style="background:var(--green-light);color:var(--green);border:1px solid var(--border);" onclick="markOrderPaid(${o.id})">✓ পেমেন্ট নিন</button>`:''}
+        <button class="btn btn-sm btn-danger" onclick="deleteOrder(${o.id})">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setOrderFilter(f,btn){
+  orderFilter=f;
+  document.querySelectorAll('#sec-orders .flt').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderOrders();
+}
+
+function updateOrderStatus(id,status){
+  const o=orders.find(o=>o.id===id);
+  if(o){o.status=status;save();renderOrders();showToast('✓ স্ট্যাটাস আপডেট হয়েছে!');}
+}
+
+function markOrderPaid(id){
+  const o=orders.find(o=>o.id===id);
+  if(o){o.due=0;save();renderOrders();showToast('✓ পেমেন্ট নেওয়া হয়েছে!');}
+}
+
+function deleteOrder(id){
+  if(!confirm('এই অর্ডার মুছবেন?'))return;
+  orders=orders.filter(o=>o.id!==id);save();renderOrders();showToast('মুছে ফেলা হয়েছে');
+}
+
+/* ===== RENDER CUSTOMERS ===== */
+function renderCustomers(){
+  const search=document.getElementById('customer-search').value.toLowerCase();
+  const filtered=search?customers.filter(c=>c.name.toLowerCase().includes(search)||c.phone.includes(search)):customers;
+  const el=document.getElementById('customer-list');
+  if(!filtered.length){el.innerHTML='<div class="empty"><div class="empty-icon">👥</div>কোনো গ্রাহক নেই</div>';return;}
+  el.innerHTML=filtered.map(c=>{
+    const cInc=incomes.filter(i=>i.customer&&i.customer.toLowerCase()===c.name.toLowerCase());
+    const total=cInc.reduce((a,i)=>a+i.amount,0);
+    const due=cInc.reduce((a,i)=>a+(i.due||0),0);
+    return`<div class="cust-card" onclick="showCustomerDetail(${c.id})">
+      <div class="cust-name">👤 ${c.name} ${c.phone?'· <span style="font-weight:400;font-size:12px">'+c.phone+'</span>':''}</div>
+      ${c.address?`<div class="cust-meta">📍 ${c.address}</div>`:''}
+      <div class="cust-stats">
+        <div class="cust-stat">মোট: <span>${fmtAmt(total)}</span></div>
+        ${due>0?`<div class="cust-stat" style="color:var(--red)">বকেয়া: <span style="color:var(--red)">${fmtAmt(due)}</span></div>`:''}
+        <div class="cust-stat">অর্ডার: <span>${cInc.length}টি</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showCustomerDetail(id){
+  const c=customers.find(c=>c.id===id);
+  if(!c)return;
+  const cInc=incomes.filter(i=>i.customer&&i.customer.toLowerCase()===c.name.toLowerCase());
+  const total=cInc.reduce((a,i)=>a+i.amount,0);
+  const due=cInc.reduce((a,i)=>a+(i.due||0),0);
+  const cOrders=orders.filter(o=>o.customer&&o.customer.toLowerCase()===c.name.toLowerCase());
+  document.getElementById('customer-detail-content').innerHTML=`
+    <div class="modal-title">👤 ${c.name} <button class="modal-close" onclick="closeModal('modal-customer-detail')">✕</button></div>
+    ${c.phone?`<p style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">📞 ${c.phone}</p>`:''}
+    ${c.address?`<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">📍 ${c.address}</p>`:''}
+    <div class="stat-grid" style="margin-bottom:14px;">
+      <div class="stat"><div class="stat-label">মোট আয়</div><div class="stat-val">${fmtAmt(total)}</div></div>
+      <div class="stat ${due>0?'amber':''}"><div class="stat-label">বকেয়া</div><div class="stat-val">${fmtAmt(due)}</div></div>
+    </div>
+    ${(c.bust||c.waist||c.hip||c.height)?`
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title" style="margin-bottom:8px;">📏 মাপ</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;">
+        ${c.bust?`<div>বুক: <b>${c.bust}"</b></div>`:''}
+        ${c.waist?`<div>কোমর: <b>${c.waist}"</b></div>`:''}
+        ${c.hip?`<div>হিপ: <b>${c.hip}"</b></div>`:''}
+        ${c.height?`<div>উচ্চতা: <b>${c.height}"</b></div>`:''}
+      </div>
+    </div>`:''}
+    ${c.note?`<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">📝 ${c.note}</p>`:''}
+    <div class="card-title" style="margin-bottom:8px;">🛍️ অর্ডার ইতিহাস</div>
+    ${cOrders.length?cOrders.map(o=>`<div class="entry-item"><div class="dot" style="background:${o.status==='delivered'?'var(--green-mid)':'var(--amber)'}"></div><div class="ei"><div class="en">${o.desc}</div><div class="em">${STATUS_LABEL[o.status]} · ${fmtDate(o.delivery)}</div></div><div class="ea income">${fmtAmt(o.total)}</div></div>`).join(''):'<div style="font-size:12px;color:var(--text-hint);padding:8px 0;">কোনো অর্ডার নেই</div>'}
+    <div style="margin-top:16px;"><button class="btn btn-danger btn-sm" onclick="deleteCustomer(${c.id})">🗑️ গ্রাহক মুছুন</button></div>`;
+  openModal('modal-customer-detail');
+}
+
+function deleteCustomer(id){
+  if(!confirm('এই গ্রাহক মুছবেন?'))return;
+  customers=customers.filter(c=>c.id!==id);save();
+  closeModal('modal-customer-detail');renderCustomers();showToast('মুছে ফেলা হয়েছে');
+}
+
+/* ===== REPORTS ===== */
+function renderReports(){
+  const m=currentMonth();
+  document.getElementById('rep-month-picker').value=m;
+  renderMonthlyReport();
+}
+
+function renderMonthlyReport(){
+  const m=document.getElementById('rep-month-picker').value;
+  if(!m)return;
+  const mInc=incomes.filter(i=>i.date.startsWith(m));
+  const mExp=expenses.filter(e=>e.date.startsWith(m));
+  const totalInc=mInc.reduce((a,i)=>a+i.amount,0);
+  const totalExp=mExp.reduce((a,i)=>a+e.amount,0);
+  const netProfit=totalInc-totalExp;
+  const typeTotals={};
+  mInc.forEach(i=>typeTotals[i.type]=(typeTotals[i.type]||0)+i.amount);
+  const expTypeTotals={};
+  mExp.forEach(e=>expTypeTotals[e.type]=(expTypeTotals[e.type]||0)+e.amount);
+  const el=document.getElementById('monthly-report-content');
+  el.innerHTML=`
+  <div class="profit-card" style="${netProfit<0?'background:var(--red);':''}">
+    <div class="profit-icon">${netProfit>=0?'💰':'📉'}</div>
+    <div>
+      <div class="profit-label">নিট লাভ (${m})</div>
+      <div class="profit-val">${fmtAmt(Math.abs(netProfit))}</div>
+      <div class="profit-sub">${netProfit>=0?'মুনাফা':'ক্ষতি'}</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 সারসংক্ষেপ</div>
+    <div class="sum-row"><span>মোট আয়</span><span style="color:var(--green-mid)">${fmtAmt(totalInc)}</span></div>
+    <div class="sum-row"><span>মোট খরচ</span><span style="color:var(--red)">-${fmtAmt(totalExp)}</span></div>
+    <div class="sum-row"><span>নিট লাভ/ক্ষতি</span><span style="color:${netProfit>=0?'var(--green)':'var(--red)'}">${fmtAmt(netProfit)}</span></div>
+  </div>
+  ${Object.keys(typeTotals).length?`
+  <div class="card">
+    <div class="card-title">🧵 কাজের ধরন অনুযায়ী আয়</div>
+    ${Object.entries(typeTotals).sort((a,b)=>b[1]-a[1]).map(([t,v])=>`
+      <div class="bar-wrap">
+        <div class="bar-label-row"><span>${TYPE_LABELS[t]||t}</span><span>${fmtAmt(v)}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/totalInc*100)}%;background:${TYPE_COLORS[t]||'#3B6D11'}"></div></div>
+      </div>`).join('')}
+  </div>`:''}
+  ${Object.keys(expTypeTotals).length?`
+  <div class="card">
+    <div class="card-title">💸 খরচের ধরন</div>
+    ${Object.entries(expTypeTotals).sort((a,b)=>b[1]-a[1]).map(([t,v])=>`
+      <div class="bar-wrap">
+        <div class="bar-label-row"><span>${EXP_LABELS[t]||t}</span><span style="color:var(--red)">${fmtAmt(v)}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/totalExp*100)}%;background:var(--red)"></div></div>
+      </div>`).join('')}
+  </div>`:''}
+  ${mInc.length===0&&mExp.length===0?'<div class="empty"><div class="empty-icon">📭</div>এই মাসে কোনো ডেটা নেই</div>':''}`;
+}
+
+function renderSummaryReport(){
+  // Last 6 months chart
+  const months=[];
+  for(let i=5;i>=0;i--){let d=new Date();d.setMonth(d.getMonth()-i);months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
+  const incData=months.map(m=>Math.round(incomes.filter(i=>i.date.startsWith(m)).reduce((a,i)=>a+i.amount,0)));
+  const expData=months.map(m=>Math.round(expenses.filter(e=>e.date.startsWith(m)).reduce((a,e)=>a+e.amount,0)));
+  const labels=months.map(m=>{const p=m.split('-');return p[1]+'/'+p[0].slice(2);});
+  if(monthlyChartInstance)monthlyChartInstance.destroy();
+  const ctx=document.getElementById('monthly-chart').getContext('2d');
+  monthlyChartInstance=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'আয়',data:incData,backgroundColor:'#3B6D11'},{label:'খরচ',data:expData,backgroundColor:'#A32D2D'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:11},color:'#555'}}},scales:{y:{ticks:{font:{size:10},callback:v=>'৳'+v.toLocaleString()},grid:{color:'#f0f4f0'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}});
+
+  // Type ranking all time
+  const totals={};
+  incomes.forEach(i=>totals[i.type]=(totals[i.type]||0)+i.amount);
+  const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+  const grandTotal=Object.values(totals).reduce((a,v)=>a+v,0)||1;
+  const tr=document.getElementById('type-ranking');
+  tr.innerHTML=sorted.length?sorted.map(([t,v],idx)=>`
+    <div class="bar-wrap">
+      <div class="bar-label-row"><span>${idx+1}. ${TYPE_LABELS[t]||t}</span><span>${fmtAmt(v)} (${Math.round(v/grandTotal*100)}%)</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/sorted[0][1]*100)}%;background:${TYPE_COLORS[t]||'#3B6D11'}"></div></div>
+    </div>`).join(''):'<div class="empty">কোনো ডেটা নেই</div>';
+}
+
+/* ===== BACKUP ===== */
+function exportData(){
+  const data={incomes,expenses,orders,customers,settings,exportDate:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='selai_backup_'+todayStr()+'.json';a.click();
+  URL.revokeObjectURL(url);showToast('✓ ডেটা ডাউনলোড হয়েছে!');
+}
+
+function importData(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!confirm('ব্যাকআপ ইমপোর্ট করলে বর্তমান ডেটা মুছে যাবে। চালিয়ে যাবেন?'))return;
+      if(data.incomes)incomes=data.incomes;
+      if(data.expenses)expenses=data.expenses;
+      if(data.orders)orders=data.orders;
+      if(data.customers)customers=data.customers;
+      if(data.settings)settings=data.settings;
+      save();renderDashboard();updateCustomerDatalist();
+      showToast('✓ ডেটা ইমপোর্ট সফল!');
+    }catch(err){showToast('ফাইলে সমস্যা!','error');}
+  };reader.readAsText(file);
+}
+
+function clearAllData(){
+  if(!confirm('সত্যিই সব ডেটা মুছবেন? এটি ফেরানো যাবে না!'))return;
+  if(!confirm('আপনি কি নিশ্চিত? আবার ভাবুন।'))return;
+  incomes=[];expenses=[];orders=[];customers=[];save();renderDashboard();
+  showToast('সব ডেটা মুছে ফেলা হয়েছে');
+}
+
+function updateCustomerDatalist(){
+  const dl=document.getElementById('customer-list-datalist');
+  dl.innerHTML=customers.map(c=>`<option value="${c.name}">`).join('');
+}
+
+/* ===== INIT ===== */
+document.getElementById('i-date').value=todayStr();
+document.getElementById('e-date').value=todayStr();
+document.getElementById('o-start').value=todayStr();
+document.getElementById('set-shop-name').value=settings.shopName||'';
+document.getElementById('set-owner-name').value=settings.ownerName||'';
+document.getElementById('set-phone').value=settings.phone||'';
+document.getElementById('shop-name-display').textContent=settings.shopName||'আপনার দোকানের হিসাব';
+updateCustomerDatalist();
+renderDashboard();
+</script>
+</body>
+</html>
